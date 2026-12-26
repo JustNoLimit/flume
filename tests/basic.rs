@@ -454,3 +454,42 @@ fn weak_upgrade() {
     tx2.send(()).unwrap();
     assert!(rx.try_recv().is_ok());
 }
+
+#[test]
+fn recv_deadline_elapsed_returns_queued_message() {
+    let (tx, rx) = bounded(1);
+    tx.send(42).unwrap();
+
+    // The deadline only bounds waiting: a queued message is still returned.
+    assert_eq!(rx.recv_deadline(Instant::now()), Ok(42));
+}
+
+#[test]
+fn recv_deadline_elapsed_empty_channel_times_out() {
+    let (_tx, rx) = bounded::<i32>(1);
+
+    assert_eq!(
+        rx.recv_deadline(Instant::now()),
+        Err(RecvTimeoutError::Timeout)
+    );
+}
+
+#[test]
+fn send_deadline_elapsed_with_space_sends() {
+    let (tx, rx) = bounded(1);
+
+    // The deadline only bounds waiting: available space is still used.
+    assert_eq!(tx.send_deadline(42, Instant::now()), Ok(()));
+    assert_eq!(rx.try_recv(), Ok(42));
+}
+
+#[test]
+fn send_deadline_elapsed_full_channel_times_out() {
+    let (tx, _rx) = bounded(1);
+    tx.send(1).unwrap();
+
+    assert_eq!(
+        tx.send_deadline(2, Instant::now()),
+        Err(SendTimeoutError::Timeout(2))
+    );
+}

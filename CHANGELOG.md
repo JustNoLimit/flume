@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Document that `send_deadline`, `send_timeout`, `recv_deadline` and `recv_timeout` only bound waiting, and still succeed immediately if the operation can complete without waiting, even after the deadline
+
 # [0.12.0] - 2025-12-08
 
 ### Added

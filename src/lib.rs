@@ -771,6 +771,10 @@ impl<T> Sender<T> {
     /// or the deadline has passed. If the channel is bounded and is full, this method will
     /// block until space is available, the deadline is reached, or all receivers have been
     /// dropped.
+    ///
+    /// The deadline only limits how long this method waits for space to become available.
+    /// If the value can be sent immediately, it is sent even if the deadline has already
+    /// passed.
     pub fn send_deadline(&self, msg: T, deadline: Instant) -> Result<(), SendTimeoutError<T>> {
         self.send_deadline_inner(msg, Some(deadline))
     }
@@ -779,6 +783,10 @@ impl<T> Sender<T> {
     /// or the timeout has expired. If the channel is bounded and is full, this method will
     /// block until space is available, the timeout has expired, or all receivers have been
     /// dropped.
+    ///
+    /// The timeout only limits how long this method waits for space to become available.
+    /// If the value can be sent immediately, it is sent even if the timeout has already
+    /// expired (for example, when it is zero).
     pub fn send_timeout(&self, msg: T, dur: Duration) -> Result<(), SendTimeoutError<T>> {
         self.send_deadline_inner(msg, Instant::now().checked_add(dur))
     }
@@ -962,12 +970,22 @@ impl<T> Receiver<T> {
 
     /// Wait for an incoming value from the channel associated with this receiver, returning an
     /// error if all senders have been dropped or the deadline has passed.
+    ///
+    /// The deadline only limits how long this method waits for a value to arrive. If a value
+    /// is already waiting in the channel, it is returned even if the deadline has already
+    /// passed, so calling this method in a loop with the same deadline may keep returning
+    /// queued values after the deadline. Check the deadline in the loop if a strict bound
+    /// is needed.
     pub fn recv_deadline(&self, deadline: Instant) -> Result<T, RecvTimeoutError> {
         self.recv_deadline_inner(Some(deadline))
     }
 
     /// Wait for an incoming value from the channel associated with this receiver, returning an
     /// error if all senders have been dropped or the timeout has expired.
+    ///
+    /// The timeout only limits how long this method waits for a value to arrive. If a value
+    /// is already waiting in the channel, it is returned even if the timeout has already
+    /// expired (for example, when it is zero).
     pub fn recv_timeout(&self, dur: Duration) -> Result<T, RecvTimeoutError> {
         self.recv_deadline_inner(Instant::now().checked_add(dur))
     }
